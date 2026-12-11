@@ -1,0 +1,54 @@
+/* Compact wood-framed encounter report. The board does not eat taps or focus. */
+.round-recap{
+ position:absolute;z-index:9;pointer-events:none;
+ top:47%;left:51%;width:clamp(104px,15vw,176px);
+ padding:clamp(5px,1.3vh,10px);box-sizing:border-box;
+ border:clamp(4px,.65vw,8px) solid #815c3b;border-radius:16px 14px 17px 13px;
+ background:radial-gradient(ellipse at 54% 34%,#fffae9,#f6e8c4 70%,#e5c990);
+ box-shadow:0 0 0 1px #593d27,0 5px 0 #5a443879,inset 0 0 0 2px #fff3d3;
+ transform:translate(-50%,-50%);
+ display:grid;justify-items:center;gap:clamp(2px,.65vh,5px);
+}
+.round-recap[hidden]{display:none}
+.round-recap[data-phase=open]{animation:recap-open 150ms cubic-bezier(.17,.79,.36,1) both}
+.round-recap[data-phase=close]{animation:recap-close 150ms ease-in both}
+.round-recap svg{display:block;width:clamp(54px,12vh,93px);height:clamp(45px,10.3vh,78px);overflow:visible}
+.round-recap hr{width:74%;margin:0;border:0;border-top:2px solid #ad894e;border-radius:50%}
+.round-recap strong{font-size:clamp(17px,3.4vh,26px);letter-spacing:.065em;color:#594324}
+.round-recap[data-outcome=win] strong{color:#765012}
+.round-recap[data-outcome=loss] strong{color:#5b503c}
+.round-recap[data-outcome=tie] strong{color:#435740}
+.arena[data-recap-open] :is(#heroBadge,#foeBadge){visibility:hidden}
+@keyframes recap-open{
+ from{opacity:0;transform:translate(-50%,-44%) scale(.86)}
+ to{opacity:1;transform:translate(-50%,-50%) scale(1)}
+}
+@keyframes recap-close{
+ from{opacity:1;transform:translate(-50%,-50%)}
+ to{opacity:0;transform:translate(-50%,-53%) scale(.96)}
+}
+
+/* Split the accepted spirit recoil at its original 50% (fully settled).
+   The held frame and the exit use the identical transform. */
+#foeF.spirit-out.spirit-recap-hold .creature{
+ animation:spirit-recap-recoil var(--spirit-hold-ms,300ms) cubic-bezier(.21,.65,.24,1) both!important
+}
+#foeF.spirit-out.spirit-recap-exit .creature{
+ animation:spirit-recap-fade var(--spirit-out-ms,300ms) cubic-bezier(.48,0,.65,1) both!important
+}
+@keyframes spirit-recap-recoil{
+ 0%{transform:none;opacity:1}
+ 23.3334%{transform:translate(var(--recoil-x),calc(-1 * var(--recoil-y))) rotate(4deg) scale(1.024,.976)}
+ 50%{transform:translate(calc(.81 * var(--recoil-x)),calc(-.44 * var(--recoil-y))) rotate(2.3deg) scale(1.005,.995)}
+ 100%{transform:translate(calc(.46 * var(--recoil-x)),0);opacity:1}
+}
+@keyframes spirit-recap-fade{
+ from{transform:translate(calc(.46 * var(--recoil-x)),0);opacity:1}
+ to{transform:translate(calc(.46 * var(--recoil-x)),0);opacity:0}
+}
+#heroF .recap-afterglow{display:none}
+#heroF[data-celebration=held] .recap-afterglow{
+ display:inline;opacity:0;transform-origin:0 0;
+ animation:recap-glimmer 1000ms 160ms ease-in-out infinite alternate
+}
+@keyframes recap-glimmer{from{opacity:.15;transform:scale(.86)}to{opacity:.58;transform:scale(1.09)}}
