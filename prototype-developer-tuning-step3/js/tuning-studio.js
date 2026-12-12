@@ -1,0 +1,300 @@
+(() => {
+ const $=id=>document.getElementById(id);
+ const {registry,keys,format,baseline,normalize}=tuning;
+ const base=baseline(),raw=tuning.read();
+ const hands=['rock','scissors','paper'],label={rock:'グー',scissors:'チョキ',paper:'パー'};
+ const wins={rock:'scissors',scissors:'paper',paper:'rock'};
+ const outcome=(l,r)=>l===r?'tie':wins[l]===r?'win':'loss';
+ const profileKeys=['a','b'];
+ const fav=(Array.isArray(raw.favorites)?raw.favorites:[]).filter(x=>x&&typeof x.id==='string'&&x.id.startsWith('fav-')&&typeof x.name==='string').slice(0,50).map(x=>({id:x.id,name:x.name.slice(0,45),values:normalize(x.values)}));
+ const state={
+  current:normalize(raw.current),favorites:fav,
+  pins:Array.isArray(raw.pins)?keys.filter(k=>raw.pins.includes(k)):[],
+  play:{left:'rock',right:'scissors',foe:0,repeat:false,a:'base',b:'current',which:'b',speed:100},
+  open:raw.open&&typeof raw.open==='object'?{...raw.open}:{}
+ };
+ for(const k of ['left','right'])if(hands.includes(raw.play?.[k]))state.play[k]=raw.play[k];
+ if([0,1,2,3].includes(raw.play?.foe))state.play.foe=raw.play.foe;
+ if(raw.play?.repeat===true)state.play.repeat=true;
+ function validProfile(v){return ['base','current'].includes(v)||state.favorites.some(f=>f.id===v)}
+ for(const k of profileKeys)if(validProfile(raw.play?.[k]))state.play[k]=raw.play[k];
+ if(raw.play?.which==='a')state.play.which='a';
+ if([100,75,60].includes(raw.play?.speed))state.play.speed=raw.play.speed;
+ $('preview-speed').value=String(state.play.speed);
+ $('preview-speed').addEventListener('change',()=>{state.play.speed=Number($('preview-speed').value);save()});
+ function tag(name,text,cls){
+  const e=document.createElement(name);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;
+ }
+ function button(text,action,cls){
+  const b=tag('button',text,cls);b.type='button';b.addEventListener('click',action);return b;
+ }
+ let toast=0;
+ function say(text){
+  $('notice').textContent=text;$('notice').hidden=false;clearTimeout(toast);
+  toast=setTimeout(()=>$('notice').hidden=true,2800);
+ }
+ function save(){if(!tuning.store(state))say('端末に保存できません。この画面を閉じると調整値は失われます。')}
+ function changed(key,value){
+  state.current[key]=tuning.clampValue(key,value);
+  syncRows(key);save();
+ }
+ function syncRows(key,all=false){
+  for(const row of $('controls').querySelectorAll('.tune-row[data-key="'+key+'"]')){
+   const v=state.current[key],s=registry[key],pinned=state.pins.includes(key);
+   row.querySelector('output').textContent=format(key,v)+s.unit;
+   const num=row.querySelector('.tune-number');
+   if(all||num!==document.activeElement)num.value=format(key,v);
+   row.querySelector('[type=range]').value=String(v);
+   const pin=row.querySelector('[data-pin]');
+   pin.textContent=pinned?'ピン解除':'ピン留め';pin.setAttribute('aria-pressed',String(pinned));
+  }
+ }
+ function makeRow(k){
+  const s=registry[k],row=tag('div',undefined,'tune-row');row.dataset.key=k;
+  const range=format(k,s.min)+'〜'+format(k,s.max)+s.unit;
+  const intro=tag('div'),out=tag('output');
+  const meta=tag('small');meta.append('現在 ',out,' ／ 基準 '+format(k,s.base)+s.unit);
+  const bounds=tag('small','最小 '+format(k,s.min)+s.unit+' ／ 最大 '+format(k,s.max)+s.unit,'tune-bounds');
+  intro.append(tag('h3',s.label),meta,bounds);
+  if(s.help)intro.append(tag('p',s.help));
+  const group=tag('div',undefined,'tune-inputs'),slider=tag('input'),num=tag('input');
+  slider.type='range';num.type='text';num.className='tune-number';
+  // Signed values need a minus key; Safari's decimal pad often lacks it.
+  num.inputMode=s.min<0?'text':s.divisor?'decimal':'numeric';
+  num.autocomplete='off';num.spellcheck=false;num.maxLength=16;
+  const d=s.divisor||1;
+  Object.assign(slider,{min:s.min,max:s.max,step:s.step});
+  slider.setAttribute('aria-label',s.label+' スライダー');num.setAttribute('aria-label',s.label+' 数値 '+s.unit+'、入力範囲 '+range);
+  const error=tag('p','','tune-error');error.setAttribute('aria-live','polite');
+  error.hidden=true;intro.append(error);
+  let rejected=false;
+  function direct(){
+   const old=format(k,state.current[k]);
+   if(num.value===old)return !rejected;
+   const text=num.value.normalize('NFKC').trim().replace(/−/g,'-').replace(/,/g,'.');
+   const value=/^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$/.test(text)?Number(text)*d:NaN;
+   if(!Number.isFinite(value)||value<s.min-1e-7||value>s.max+1e-7){
+    rejected=true;error.hidden=false;error.textContent='入力できる範囲は '+range+' です。元の値を保持しました。';
+    num.value=old;return false;
+   }
+   rejected=false;error.hidden=true;error.textContent='';
+   changed(k,value);num.value=format(k,state.current[k]);return true;
+  }
+  slider.addEventListener('input',()=>{error.hidden=true;changed(k,slider.valueAsNumber)});
+  function confirmInput(){direct();num.blur()}
+  num.addEventListener('focus',()=>{rejected=false;error.hidden=true});
+  num.addEventListener('change',direct);
+  num.addEventListener('blur',direct);
+  num.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();confirmInput()}});
+  const confirm=button('確定',confirmInput,'tune-confirm');
+  confirm.setAttribute('aria-label',s.label+'を確定');
+  const nudge=(v,desc)=>{
+   const b=button(v<0?'−':'＋',()=>changed(k,state.current[k]+v*s.step),'step');
+   b.setAttribute('aria-label',s.label+' '+desc);return b;
+  };
+  group.append(slider,nudge(-1,'小さく'),num,nudge(1,'大きく'),confirm);
+  const actions=tag('div',undefined,'tune-actions');
+  const pin=button('',()=>{
+   const i=state.pins.indexOf(k);if(i===-1)state.pins.push(k);else state.pins.splice(i,1);
+   renderGroup('pins',state.pins);keys.forEach(x=>syncRows(x));save();
+  });pin.dataset.pin='';
+  actions.append(pin,button('基準に戻す',()=>{changed(k,s.base);syncRows(k,true)}));
+  row.append(intro,group,actions);return row;
+ }
+ function section(id,title,initial){
+  const el=tag('details'),contents=tag('div');contents.id='group-'+id;
+  el.open=state.open[id]??initial;
+  el.addEventListener('toggle',()=>{state.open[id]=el.open;save()});
+  el.append(tag('summary',title),contents);$('controls').append(el);
+ }
+ function renderGroup(id,items){
+  const el=$('group-'+id);
+  el.replaceChildren(...(items.length?items.map(makeRow):[tag('p','項目の「ピン留め」でここに追加できます。')]));
+ }
+ section('featured','今回の調整項目',true);renderGroup('featured',tuning.featured);
+ section('pins','ピン留め',true);renderGroup('pins',state.pins);
+ for(const [k,v] of Object.entries(tuning.categories)){
+  section(k,v,false);renderGroup(k,keys.filter(x=>registry[x].category===k));
+ }
+ keys.forEach(k=>syncRows(k,true));
+ // A tap on blank space does not consistently blur form inputs on iPad.
+ document.addEventListener('pointerdown',e=>{
+  const input=document.activeElement;
+  if(input?.classList.contains('tune-number')&&e.target!==input)input.blur();
+ },true);
+ $('reset').addEventListener('click',()=>{
+  state.current=baseline();keys.forEach(k=>syncRows(k,true));save();say('すべて基準値に戻しました');
+ });
+ const options=(el,items)=>el.replaceChildren(...items.map(([v,s])=>new Option(s,v)));
+ for(const k of ['left','right']){
+  options($(k),hands.map(h=>[h,label[h]]));$(k).value=state.play[k];
+  $(k).addEventListener('change',()=>{state.play[k]=$(k).value;syncConditions();save()});
+ }
+ function syncConditions(){
+  for(const k of ['left','right'])$(k).value=state.play[k];
+  $('outcome').value=outcome(state.play.left,state.play.right);
+ }
+ $('outcome').addEventListener('change',()=>{
+  const target=$('outcome').value,l=state.play.left;
+  state.play.right=hands.find(r=>outcome(l,r)===target);
+  syncConditions();save();
+ });
+ for(const k of ['foe','repeat','which'])$(k).addEventListener('change',()=>{
+  state.play[k]=k==='foe'?$(k).selectedIndex:k==='repeat'?$(k).checked:$(k).value;save();
+ });
+ $('foe').selectedIndex=state.play.foe;$('repeat').checked=state.play.repeat;$('which').value=state.play.which;
+ syncConditions();
+ function renderProfiles(){
+  const choices=[['base','基準設定'],['current','現在の調整値'],...state.favorites.map(f=>[f.id,f.name])];
+  for(const k of profileKeys){
+   if(!validProfile(state.play[k]))state.play[k]=k==='a'?'base':'current';
+   options($('profile-'+k),choices);$('profile-'+k).value=state.play[k];
+  }
+ }
+ for(const k of profileKeys)$('profile-'+k).addEventListener('change',()=>{state.play[k]=$('profile-'+k).value;save()});
+ const profile=()=>{const id=state.play[state.play.which];return id==='base'?base:id==='current'?state.current:state.favorites.find(f=>f.id===id)?.values||base};
+ function renderFavorites(){
+  const nodes=state.favorites.map(f=>{
+   const row=tag('div',undefined,'favorite-item');
+   row.append(tag('strong',f.name),button('呼び出す',()=>{
+    state.current={...f.values};keys.forEach(k=>syncRows(k,true));save();say(f.name+' を呼び出しました');
+   }),button('上書き',()=>{
+    if(!confirm('「'+f.name+'」を現在の値で上書きしますか？'))return;
+    f.values={...state.current};save();say('上書きしました');
+   }),button('削除',()=>{
+    if(!confirm('「'+f.name+'」を削除しますか？'))return;
+    state.favorites=state.favorites.filter(x=>x!==f);renderFavorites();save();say('削除しました');
+   }));
+   return row;
+  });
+  $('favorites').replaceChildren(...(nodes.length?nodes:[tag('p','保存した設定はまだありません。')]));
+  renderProfiles();
+ }
+ $('favorite-form').addEventListener('submit',e=>{
+  e.preventDefault();const name=$('favorite-name').value.trim();
+  if(!name){say('設定名を入力してください');return}
+  if(state.favorites.some(x=>x.name===name)){say('同名の設定があります。「上書き」を使ってください');return}
+  if(state.favorites.length>=50){say('お気に入りが50件あります。不要な設定を削除してください');return}
+  state.favorites.push({id:'fav-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),name,values:{...state.current}});
+  $('favorite-name').value='';renderFavorites();save();say('お気に入りに保存しました');
+ });
+ renderFavorites();
+ $('copy').addEventListener('click',async()=>{
+  const payload={app:'じゃんけんの もり',prototype:'prototype/developer-tuning-step3',schema:tuning.revision,
+   action:$('policy').value,comment:$('comment').value.trim(),settings:keys.map(id=>({
+    id,label:registry[id].label,unit:registry[id].unit,baseline:Number(format(id,base[id])),
+    current:Number(format(id,state.current[id])),changed:state.current[id]!==base[id]
+   }))};
+  const content='次の数値を確認し、指定の反映方針に沿って扱ってください。changed=true が変更項目です。\n'+JSON.stringify(payload,null,2);
+  const field=$('export-text');field.value=content;$('export-label').hidden=false;
+  try{await navigator.clipboard.writeText(content);say('指示と設定をコピーしました')}
+  catch{field.focus();field.select();say('自動コピーできません。選択した内容をコピーしてください')}
+ });
+ let tab='adjust',frame=null,api=null,epoch=0,watch=0,loopTimer=0,started=null;
+ const offsets={};
+ function badge(text){$('preview-state').textContent=text}
+ function target(run){
+  $('full-target').textContent=run.side+'：'+run.profileName;
+  for(const side of profileKeys)$('full-'+side).setAttribute('aria-pressed',String(run.side===side.toUpperCase()));
+ }
+ function controls(ready){
+  for(const id of ['play','restart','swap','full-play','full-a','full-b'])$(id).disabled=!ready;
+ }
+ function dispose(){
+  epoch++;clearInterval(watch);clearTimeout(loopTimer);watch=loopTimer=0;
+  api?.stop();api=null;frame?.remove();frame=null;started=null;controls(false);
+  $('preview-hint').hidden=false;
+ }
+ function mount(pending=null){
+  const gen=epoch;
+  frame=tag('iframe');frame.title='対戦のプレビュー';frame.inert=true;
+  frame.setAttribute('allow','autoplay');frame.src='./index.html?tuning-preview=1';
+  badge('素材を準備中…');controls(false);
+  frame.addEventListener('load',async()=>{
+   if(gen!==epoch)return;
+   const candidate=frame.contentWindow.tuningPreview;
+   if(!candidate||!(await candidate.prepare())||!candidate.ready()){
+    if(gen!==epoch)return;
+    badge('読み込み失敗。再生で再試行');controls(true);return;
+   }
+   if(gen!==epoch)return;
+   api=candidate;controls(true);badge('再生できます');
+   if(pending)begin(pending);
+  },{once:true});
+  $('frame').append(frame);
+ }
+ function capture(){
+  return {left:state.play.left,right:state.play.right,foe:state.play.foe,speed:state.play.speed,values:{...profile()},
+   side:state.play.which.toUpperCase(),profileName:$('profile-'+state.play.which).selectedOptions[0]?.textContent||''};
+ }
+ function begin(run){
+  clearTimeout(loopTimer);
+  if(!api||api.busy())return;
+  if(!api.play(run)){badge('再生できませんでした');return}
+  started=run;target(run);$('preview-hint').hidden=true;
+  badge(run.side+' を再生中');
+  clearInterval(watch);
+  watch=setInterval(()=>{
+   if(!api||api.busy())return;
+   clearInterval(watch);watch=0;badge(run.side+' の再生終了');
+   if(state.play.repeat)loopTimer=setTimeout(()=>{
+    if(state.play.repeat&&tab==='play'&&started===run)begin(run);
+    else api?.stop();
+   },280);
+   else api.stop();
+  },90);
+ }
+ function playFirst(run){
+  target(run);
+  if(!api||api.busy()){dispose();mount(run);return}
+  begin(run);
+ }
+ function selectSide(side){
+  state.play.which=side;$('which').value=side;save();playFirst(capture());
+ }
+ function request(restart){
+  if(!restart&&api?.busy()){api.unlock();return}
+  const run=restart&&started?started:capture();
+  playFirst(run);
+ }
+ $('play').addEventListener('click',()=>request(false));
+ $('restart').addEventListener('click',()=>request(true));
+ $('swap').addEventListener('click',()=>selectSide(state.play.which==='a'?'b':'a'));
+ for(const side of profileKeys)$('full-'+side).addEventListener('click',()=>selectSide(side));
+ function fullScreen(value){
+  // Freeze a run's viewport. If it changes during a round, reset before measuring
+  // the attack paths again instead of resizing half-way through the trajectory.
+  const restart=api?.busy()?started:null;
+  if(restart)dispose();
+  document.body.classList.toggle('full-preview',value);
+  if(value)target(started||restart||capture());
+  if(restart)mount(restart);
+ }
+ $('full').addEventListener('click',()=>fullScreen(true));
+ $('full-play').addEventListener('click',()=>request(true));
+ $('exit-full').addEventListener('click',()=>{fullScreen(false);$('full').focus()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('full-preview'))$('exit-full').click()});
+ for(const b of document.querySelectorAll('[data-tab]'))b.addEventListener('click',()=>{
+  const next=b.dataset.tab;if(next===tab)return;
+  offsets[tab]=$('tab-'+tab).scrollTop;
+  if(tab==='play')dispose();
+  tab=next;
+  for(const btn of document.querySelectorAll('[data-tab]')){
+   const active=btn===b;btn.toggleAttribute('aria-current',active);if(active)btn.setAttribute('aria-current','true');
+   $('tab-'+btn.dataset.tab).hidden=!active;
+  }
+  $('tab-'+tab).scrollTop=offsets[tab]||0;
+  if(tab==='play')mount();
+ });
+ let host=null;
+ if(window.parent!==window&&new URLSearchParams(location.search).get('in-game')==='1'){
+  try{host=window.parent.tuningHost}catch{}
+ }
+ $('return-game').addEventListener('click',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||!host)return;
+  e.preventDefault();dispose();
+  if(!host.close(window,state.current))location.href='./index.html';
+ });
+ window.addEventListener('pagehide',dispose);
+ window.addEventListener('pageshow',e=>{if(e.persisted&&tab==='play'&&!frame)mount()});
+})();
