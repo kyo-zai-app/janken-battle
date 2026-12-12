@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>開発者モード｜じゃんけんの もり</title>
+<link rel="stylesheet" href="./css/tuning.css">
+<script defer src="./js/tuning-spec.js"></script>
+<script defer src="./js/tuning-studio.js"></script>
+</head>
+<body>
+<header class="mast">
+ <div><span class="eyebrow">じゃんけんの もり / STEP 4 追加改善</span><h1>開発者モード</h1></div>
+ <a class="button" id="return-game" href="./index.html">ゲームに戻る</a>
+</header>
+<nav class="tabs" aria-label="開発者モード">
+ <button data-tab="adjust" type="button" aria-current="true">調整</button>
+ <button data-tab="play" type="button">再生</button>
+ <button data-tab="save" type="button">保存・共有</button>
+</nav>
+<main>
+ <section class="pane" id="tab-adjust" aria-label="調整">
+  <div class="intro"><div><h2>いまの調整</h2><p>数値はこの端末に自動保存。次の対戦から反映します。</p></div><button id="reset" type="button">この設定を基準に戻す</button></div>
+  <div class="design-toolbar"><label>通常ゲーム・調整するデザイン <select id="design"></select></label><p id="design-note"></p></div>
+  <div id="controls"></div>
+ </section>
+ <section class="pane play-pane" id="tab-play" aria-label="再生" hidden>
+  <div id="stage" hidden>
+   <div id="frame"></div>
+   <button id="stage-tap" type="button" aria-label="戦闘画面を最初から再生">
+    <span id="preview-hint" aria-live="polite" hidden></span>
+   </button>
+   <div class="fullscreen-tools" aria-label="全画面の比較操作">
+    <output id="full-target" role="status">A</output>
+    <button id="full-a" type="button" aria-label="Aに切り替えて再生">A</button>
+    <button id="full-b" type="button" aria-label="Bに切り替えて再生">B</button>
+    <button id="exit-full" type="button">条件に戻る</button>
+   </div>
+  </div>
+  <div class="play-header">
+   <button class="primary" id="full" type="button">全画面で再生</button>
+  </div>
+  <div class="play-tools">
+   <div class="play-grid">
+    <label>勝敗<select id="outcome"><option value="win">かち</option><option value="loss">まけ</option><option value="tie">あいこ</option></select></label>
+    <label>自分<select id="left"></select></label>
+    <label>相手<select id="right"></select></label>
+    <label>森の精<select id="foe"><option>お花</option><option>樹木</option><option>きのこ</option><option>苔むした岩</option></select></label>
+    <label>A のデザイン<select id="design-a"></select></label>
+    <label>B のデザイン<select id="design-b"></select></label>
+    <label>A の設定<select id="profile-a"></select></label>
+    <label>B の設定<select id="profile-b"></select></label>
+    <label>再生対象<select id="which"><option value="a">A</option><option value="b">B</option></select></label>
+    <label>再生速度<select id="preview-speed"><option value="100">通常 100%</option><option value="75">スロー 75%</option><option value="60">スロー 60%</option></select></label>
+
+   </div>
+   <div class="play-row">
+    <label class="check"><input id="repeat" type="checkbox">くり返し</label>
+    <button id="reset-play" type="button">再生設定を初期値に戻す</button>
+   </div>
+   <p>再生速度はこの画面だけに適用します。結果表示の比較基準は0.90秒。A／Bごとにデザインと数値を指定できます。お気に入りを選ぶと保存時のデザインに切り替わります。</p>
+  </div>
+ </section>
+ <section class="pane save-pane" id="tab-save" aria-label="保存・共有" hidden>
+  <article>
+   <h2>お気に入り</h2><p>保存した値は、現在の値を編集しても変わりません。</p>
+   <form id="favorite-form"><label>設定名<input id="favorite-name" required maxlength="45" placeholder="例：窓を少し右下"></label><button class="primary">現在の値を新規保存</button></form>
+   <div id="favorites"></div>
+  </article>
+  <article>
+   <h2>AIへの設定共有</h2>
+   <label>反映方針<select id="policy"><option>次の試作の初期値にする</option><option>正式採用する</option><option>比較候補として伝える</option></select></label>
+   <label>補足コメント<textarea id="comment" rows="2" maxlength="1200" placeholder="例：かちの文字をもう少し目立たせたい"></textarea></label>
+   <button class="primary" id="copy" type="button">指示と全22項目をコピー</button>
+   <label id="export-label" hidden>共有する内容<textarea id="export-text" rows="7" readonly></textarea></label>
+  </article>
+ </section>
+</main>
+<p class="toast" id="notice" role="status" hidden></p>
+</body>
+</html>

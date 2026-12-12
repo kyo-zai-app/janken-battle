@@ -1,0 +1,365 @@
+/* Only the hero artwork layer. Combat calls impact once, and clear at input /
+   navigation. No control over the round clock, input lock, sound or enemy. */
+const heroReaction=(()=>{
+  const config={mode:'M02',duration:600};
+  const ids={win:'pose-V03-B',loss:'pose-D02'};
+  let active=false,timeout=0,assetState='loading';
+  const art=()=>el('heroLook'), fighter=()=>el('heroF');
+  function clear(){
+    if(!active)return;
+    clearTimeout(timeout);timeout=0;active=false;
+    const f=fighter();delete f.dataset.reaction;delete f.dataset.reactionKind;
+    use(art(),compareState.facing==='front'?'hero':'hero-back');
+  }
+  function impact(outcome,hold=false){
+    if(config.mode==='M00'||!ids[outcome]||assetState!=='ready'||compareState.facing!=='front')return false;
+    clear();
+    const f=fighter();
+    f.style.setProperty('--reaction-ms',config.duration+'ms');
+    use(art(),ids[outcome]);active=true;
+    f.dataset.reactionKind=outcome;f.dataset.reaction=config.mode;
+    if(!hold)timeout=setTimeout(clear,config.duration);
+    return true;
+  }
+  async function preload(){
+    const loads=Object.values(ids).map(async id=>{
+      const url=el(id).querySelector('image').getAttribute('href');
+      const bitmap=new Image();
+      if(typeof bitmap.decode==='function'){
+        bitmap.src=url;
+        try{await bitmap.decode();return bitmap}catch{return null}
+      }
+      return await new Promise(resolve=>{
+        bitmap.onload=()=>resolve(bitmap);
+        bitmap.onerror=()=>resolve(null);
+        bitmap.src=url;
+      });
+    });
+    // Keep both decoded images alive but never place a second sprite on stage.
+    const decoded=await Promise.all(loads);
+    assetState=decoded.every(Boolean)?'ready':'failed';
+    document.body.dataset.reactionAssets=assetState;
+    heroReaction.decoded=decoded;
+    updateHint();
+  }
+  function updateHint(){
+    const msg=el('reaction-hint');
+    if(msg)msg.textContent=compareState.facing!=='front'?'後ろ向きの比較では現行の反応になります。':
+      assetState==='loading'?'反応の絵を準備中。':'failed'===assetState?'絵を読み込めなかったため現行の反応になります。':
+      config.mode==='M00'?'M00では元の反応を再生します。表示時間はM01〜M03で使います。':
+      '到達した瞬間に姿勢を切り替えます。結果を表示する場合はウインドウが閉じるまで保持します。';
+  }
+  function settings(){
+    clear();
+    config.mode=compareState.reaction;
+    config.duration=compareState.reactionTime;
+    updateHint();
+  }
+  return {impact,clear,preload,settings,config,state:()=>assetState};
+})();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!model.busy)heroReaction.clear()});
+window.addEventListener('pagehide',()=>{if(!model.busy)heroReaction.clear()});
+
+const sheets={turn2:['新・改善','基準演出']};
+const variants=Object.keys(sheets);
+let visual=variants.at(-1);
+const icon=(hand,side='back')=>/^(rock|scissors|paper)$/.test(hand)?'H06-'+hand+'-'+side:'hand-'+hand;
+const activeSymbol=id=>id.startsWith('hand-')?icon(id.slice(5)):
+ /^prop-(paper|bundle)$/.test(id)?'lesson-'+id:
+ /^(prop)-(rock|scissors)$/.test(id)?(visual==='pass3'?'pass3-'+id:actionArt(id)):id;
+
+'use strict';
+const HANDS=Object.freeze(['rock','scissors','paper']);
+const DEFEATS=Object.freeze({rock:'scissors',scissors:'paper',paper:'rock'});
+const RELATION=Object.freeze({rock:'crush',scissors:'cut',paper:'wrap'});
+function chooseOpponent(random=Math.random){return HANDS[Math.floor(random()*3)]}
+function resolveRound(left,right){
+  if(!HANDS.includes(left)||!HANDS.includes(right))throw new TypeError('invalid hand');
+  if(left===right)return {outcome:'tie',effect:'tie',winner:null};
+  const won=DEFEATS[left]===right,winner=won?left:right;
+  return {outcome:won?'win':'loss',effect:RELATION[winner],winner};
+}
+function nextFoe(current,outcome){return outcome==='win'?(current+1)%4:current}
+if(typeof module!=='undefined')module.exports={HANDS,chooseOpponent,resolveRound,nextFoe};
+
+const el=id=>document.getElementById(id);
+const labels={rock:'グー',scissors:'チョキ',paper:'パー',unknown:'ひみつ',wait:'まだ'};
+const words={win:'かち',tie:'あいこ',loss:'まけ'};
+const model={mode:null,foe:0,opponent:null,busy:false,result:null,played:0};
+const game=el('game'),menu=el('menu'),arena=el('arena'),fx=el('fx');
+// Keep the split assets, but mount the battle sprites as actual SVG images.
+// A ready HTML Image alone does not prove the SVG <use> clone is ready.
+const forestActors=(()=>{
+ const labels=['E01','E02','E03','E04'];
+ const foe=el('foeF'), shape=el('foeSprite'), body=shape.closest('svg'), hero=el('heroLook');
+ const palms=HANDS.map(hand=>icon(hand,'palm'));
+ const sources=[...labels.flatMap(i=>[i+'-normal',i+'-hit']),...palms];
+ const nodes=new Map(),decoded=new Map(),svgReady=new Set();
+ let assets=null,casting=false,pending=null,hitId=null,departed=false;
+ let hitAt=0,hitDuration=0,exitClock=0,entranceClock=0,entering=false,holdingHit=false;
+ let unlock=null,displayed=null,badge=null;
+ function clearCast(){
+   if(casting){casting=false;use(hero,compareState.facing==='front'?'hero':'hero-back');}
+ }
+ function cast(){
+   if(compareState.facing==='front'){casting=true;use(hero,'forest-cast-M01');}
+ }
+ function selectArt(id){
+   if(displayed)displayed.setAttribute('visibility','hidden');
+   displayed=nodes.get(id);
+   displayed.removeAttribute('visibility');
+   shape.dataset.pose=id;
+ }
+ function showBadge(hand){
+   if(badge)badge.setAttribute('visibility','hidden');
+   badge=nodes.get(icon(hand,'palm'));
+   el('foeHand').toggleAttribute('hidden',Boolean(badge));
+   if(badge)badge.removeAttribute('visibility');else use(el('foeHand'),icon(hand,'palm'));
+ }
+ function clearEntrance(){
+   clearTimeout(entranceClock);entering=false;
+   foe.classList.remove('foe-appear','spirit-jump');
+ }
+ function landed(){
+   if(!entering)return;
+   clearEntrance();
+   release();
+ }
+ function show(i,arrive=false){
+   clearTimeout(exitClock);clearEntrance();
+   pending=null;hitId=null;departed=false;hitAt=0;hitDuration=0;holdingHit=false;
+   foe.classList.remove('spirit-out','spirit-out-fade','spirit-dusting','spirit-recap-hold','spirit-recap-exit');
+   arena.dataset.spirit=labels[i];
+   selectArt(labels[i]+'-normal');
+   if(arrive){
+     entering=true;
+     foe.classList.add('foe-appear','spirit-jump','spirit-dusting');
+     entranceClock=setTimeout(landed,285+65);
+   }
+ }
+ function hitEnemy(hold=false){
+   if(hitId)return;
+   hitId=labels[model.foe];
+   selectArt(hitId+'-hit');
+   const dilation=100/compareState.speed-1;
+   hitAt=performance.now();
+   hitDuration=600+180*dilation;
+   holdingHit=hold;
+   if(holdingHit){
+     foe.style.setProperty('--spirit-hold-ms',(hitDuration/2)+'ms');
+     foe.classList.add('spirit-out','spirit-recap-hold');return;
+   }
+   foe.style.setProperty('--spirit-out-ms',hitDuration+'ms');
+   foe.classList.add('spirit-out','spirit-out-fade');
+   exitClock=setTimeout(exitDone,hitDuration+65);
+ }
+ function dismissHit(){
+   if(!holdingHit||!hitId)return;
+   holdingHit=false;hitDuration/=2;hitAt=performance.now();
+   foe.style.setProperty('--spirit-out-ms',hitDuration+'ms');
+   foe.classList.replace('spirit-recap-hold','spirit-recap-exit');
+   exitClock=setTimeout(exitDone,hitDuration+65);
+ }
+ function openingDelay(){
+   return departed?0:Math.max(0,hitAt+hitDuration-60-performance.now());
+ }
+ function release(){
+   if(entering||pending!==null||!unlock)return;
+   const cb=unlock;unlock=null;cb();
+ }
+ function replace(){
+   if(pending!==null&&departed)show(pending,true);
+   release();
+ }
+ function exitDone(){
+   if(!hitId||departed)return;
+   clearTimeout(exitClock);departed=true;replace();
+ }
+ function queueNext(i){pending=i;if(!hitId)departed=true;replace();}
+ function whenSettled(cb){unlock=cb;release();}
+ foe.addEventListener('animationend',e=>{
+   if(e.animationName==='spirit-dust-tail'&&e.target===foe.querySelector('.spirit-dust')){
+     foe.classList.remove('spirit-dusting');return;
+   }
+   if(e.target!==body)return;
+   if(e.animationName==='spirit-hop'){landed();return}
+   if(e.animationName==='spirit-recoil-fade'||e.animationName==='spirit-recap-fade')exitDone();
+ });
+ function directImage(id){
+   if(nodes.has(id))return nodes.get(id);
+   const node=el(id).querySelector('image').cloneNode(false);
+   node.removeAttribute('href');node.setAttribute('visibility','hidden');
+   const parent=palms.includes(id)?el('foeHand').parentElement:shape;
+   parent.append(node);nodes.set(id,node);return node;
+ }
+ function checkLoad(img,url,cache,html=false){
+   return new Promise(resolve=>{
+     const done=ok=>{
+       clearTimeout(timeout);
+       img.removeEventListener('load',loaded);img.removeEventListener('error',failed);
+       if(!ok){if(html)img.removeAttribute('src');else img.removeAttribute('href');}
+       resolve(ok);
+     };
+     const loaded=()=>{if(html)cache.set(url,img);else cache.add(img);done(true);};
+     const failed=()=>done(false);
+     const timeout=setTimeout(failed,14000);
+     img.addEventListener('load',loaded,{once:true});img.addEventListener('error',failed,{once:true});
+     if(html)img.src=url;else img.setAttribute('href',url);
+   });
+ }
+ function preload(){
+   if(assets)return assets;
+   document.documentElement.dataset.forestArt='loading';
+   // Await the actual on-stage nodes plus bitmap decoding before enabling play.
+   // Successful assets stay warm if a transient network error requires a retry.
+   assets=Promise.all([...sources,'forest-cast-M01','hero','pose-V03-B','pose-D02',
+     ...HANDS.map(h=>icon(h))].map(async id=>{
+     const url=el(id).querySelector('image').getAttribute('href');
+     const direct=sources.includes(id)?directImage(id):null;
+     const nodeReady=!direct||svgReady.has(direct)||checkLoad(direct,url,svgReady);
+     const img=decoded.get(url)||new Image();
+     const loaded=decoded.has(url)||await checkLoad(img,url,decoded,true);
+     if(!loaded){await nodeReady;return false;}
+     // WebKit may reject decode on an otherwise loaded image. The live node's
+     // own load event still has to succeed; do not wait indefinitely on decode.
+     if(typeof img.decode==='function'){
+       let timer;
+       try{await Promise.race([img.decode(),new Promise(r=>{timer=setTimeout(r,5000)})]);}catch{}
+       finally{clearTimeout(timer);}
+     }
+     return nodeReady;
+   })).then(results=>{
+     const ok=results.every(Boolean);
+     document.documentElement.dataset.forestArt=ok?'ready':'incomplete';
+     if(!ok)assets=null;
+     return ok;
+   });
+   return assets;
+ }
+ return {preload,show,showBadge,cast,clearCast,hitEnemy,dismissHit,queueNext,whenSettled,openingDelay};
+})();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!model.busy)forestActors.clearCast()});
+window.addEventListener('pagehide',()=>forestActors.clearCast());
+
+// Geometry is shared by art, preview, launch, contact, arrival, and the card pile.
+const expandedStage=Object.freeze({
+ heroX:.218,foeX:.735,foeY:.404,own:[.434,.696,1.66],rival:[.610,.207,1.83],
+ heroImpact:[.405,.697], foeImpact:[.740,.327], contact:[.559,.449], pile:[.390,.894]
+});
+const oldStage=Object.freeze({
+ own:[.377,.692,1.66],rival:[.655,.241,1.83],foeImpact:[.795,.366],
+ contact:[.555,.452],pile:[.335,.894]
+});
+function stageLayout(){return compareState.layoutStudy==='expanded'?expandedStage:oldStage;}
+function heroStagePoint(x,y){
+ const k=tuningGame.get('heroScale')/100;
+ if(k===1)return [x,y];
+ const rect=arena.getBoundingClientRect(), m=el('hero-size-art').ownerSVGElement.getScreenCTM();
+ if(!m||!arena.clientWidth||!arena.clientHeight)return [x,y];
+ const boot=new DOMPoint(92.8,150).matrixTransform(m);
+ const px=(boot.x-rect.left-arena.clientLeft)/arena.clientWidth;
+ const py=(boot.y-rect.top-arena.clientTop)/arena.clientHeight;
+ return [px+(x-px)*k,py+(y-py)*k];
+}
+
+const arenaTools=el('arena-tools'), gear=el('gear'), headerTools=document.querySelector('.top-tools');
+function closeGear(){el('arena-toolbox').hidden=true;gear.setAttribute('aria-expanded','false')}
+function syncStage(){
+ const expanded=!game.hidden&&stageLayout()===expandedStage;
+ const target=expanded?el('arena-toolbox'):headerTools;
+ arenaTools.hidden=!expanded;
+ el('page').toggleAttribute('data-expanded',expanded);
+ arena.dataset.layoutStudy=stageLayout()===expandedStage?'expanded':'current';
+ closeGear();
+ for(const id of (expanded?['compare-open','mute','bench-open','open','tuning-open']:['bench-open','mute','compare-open','open','tuning-open']))if(el(id).parentElement!==target)target.append(el(id));
+}
+function toolsFocus(original){
+ const next=!arenaTools.hidden?gear:original;next.focus({preventScroll:true});
+}
+for(const [key,value] of Object.entries({'hero-x':expandedStage.heroX,'foe-x':expandedStage.foeX,
+ 'foe-y':expandedStage.foeY,'rival-x':expandedStage.rival[0],'rival-y':expandedStage.rival[1]})){
+ arena.style.setProperty('--step3-'+key,value*100+'%');
+}
+gear.addEventListener('click',()=>{
+ const tools=el('arena-toolbox'),open=tools.hidden;
+ tools.hidden=!open;gear.setAttribute('aria-expanded',String(open));
+ if(open)el('compare-open').focus({preventScroll:true});
+});
+el('arena-toolbox').addEventListener('click',e=>{if(e.target.closest('button'))closeGear()});
+arenaTools.addEventListener('keydown',e=>{if(e.key==='Escape'&&!el('arena-toolbox').hidden){closeGear();gear.focus();e.stopPropagation()}});
+document.addEventListener('pointerdown',e=>{if(!arenaTools.contains(e.target))closeGear()},{passive:true});
+
+const pickButtons=[...document.querySelectorAll('.choice')];
+function use(node,id){node.setAttribute('href','#'+activeSymbol(id))}
+// A preview belongs to the next selection, never to the previous result.
+function showOpponentPreview(hand){
+  forestActors.showBadge(hand);
+  el('foeName').textContent=labels[hand];
+  el('foeBadge').dataset.hand=hand;
+  el('foeBadge').setAttribute('aria-label','あいての手：'+labels[hand]);
+}
+function setBusy(value){
+  el('foeBadge').hidden=value||!model.mode;
+  model.busy=value;el('gear').disabled=value;if(value)closeGear();arena.dataset.busy=String(value);el('open').disabled=value;el('bench-open').disabled=value;el('compare-open').disabled=value;el('mute').disabled=value;
+  for(const button of pickButtons){button.setAttribute('aria-disabled',String(value));button.disabled=value;}
+}
+function ready(){
+  roundRecap.reset();
+  // Both modes commit the opponent's hand BEFORE any player input.
+  model.opponent=chooseOpponent();
+  showOpponentPreview(model.mode==='see'?model.opponent:'unknown');
+  for(const b of pickButtons)b.setAttribute('aria-pressed','false');
+  setBusy(false);
+}
+function enterMode(mode,keyboard,initialFoe=0,arrival=true){
+  model.mode=mode;model.foe=initialFoe;model.result=null;model.played=0;
+  menu.hidden=true;game.hidden=false;el('open').hidden=false;el('compare-open').hidden=false;
+  el('modeTag').textContent=mode==='see'?'勝ってみよう':'じゃんけん対戦';
+  el('hint').hidden=mode==='see';
+  el('announce').textContent='';
+  syncStage();setBusy(true);
+  forestActors.show(initialFoe,arrival);
+  forestActors.whenSettled(()=>{
+    ready();
+    if(keyboard)pickButtons[0].focus({preventScroll:true});
+  });
+}
+const modeButtons=['see','hide'].map(el);
+let startingMode=false;
+function startModeButtons(){
+  modeButtons.forEach(button=>button.disabled=false);
+  forestActors.preload();
+}
+for(const button of modeButtons)button.addEventListener('click',async e=>{
+  if(startingMode||menu.hidden||!el('audio-panel').hidden)return;
+  startingMode=true;
+  const keyboard=e.detail===0,status=el('forest-status');
+  // Keep audio permission inside the original touch/click event.
+  stageSound.enter();
+  modeButtons.forEach(b=>b.setAttribute('aria-disabled','true'));
+  if(document.documentElement.dataset.forestArt!=='ready'){
+    status.textContent='もりの じゅんびちゅう…';status.hidden=false;
+  }
+  const ok=await forestActors.preload();
+  startingMode=false;
+  modeButtons.forEach(b=>b.removeAttribute('aria-disabled'));
+  if(!ok){
+    stageSound.exit();
+    status.textContent='もりの えを よみこめませんでした。もういちど おしてね。';
+    status.hidden=false;
+    return;
+  }
+  status.hidden=true;
+  if(!el('audio-panel').hidden){stageSound.exit();return;}
+  enterMode(button.id,keyboard);
+});
+el('open').addEventListener('click',e=>{
+  if(model.busy)return;
+  stageSound.exit();roundRecap.reset();forestActors.clearCast();heroReaction.clear();
+  game.hidden=true;menu.hidden=false;el('open').hidden=true;el('compare-open').hidden=true;model.mode=null;syncStage();
+  el('foeF').classList.remove('foe-appear');
+  if(e.detail===0)el('see').focus({preventScroll:true});
+});
+function showResult(left,right,round){
+  el('announce').textContent='じぶん '+labels[left]+'、あいて '+labels[right]+'。'+words[round.outcome]+'。'+(round.outcome==='win'?'つぎの あいて。':'おなじ あいて。');
+}
