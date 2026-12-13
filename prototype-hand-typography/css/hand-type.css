@@ -1,0 +1,22 @@
+/* Keep the comparison local and scope it to the two in-battle hand labels. */
+@font-face{font-family:"Klee One";src:url("../assets/fonts/klee-one.woff2") format("woff2");font-style:normal;font-weight:600;font-display:swap}
+@font-face{font-family:"Mochiy Pop One";src:url("../assets/fonts/mochiy-pop-one.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Zen Maru Gothic";src:url("../assets/fonts/zen-maru-gothic.woff2") format("woff2");font-style:normal;font-weight:700;font-display:swap}
+
+html[data-hand-font=F01]{--hand-type:"Klee One";--hand-weight:600;--hand-tracking:.018em}
+html[data-hand-font=F02]{--hand-type:"Mochiy Pop One";--hand-weight:400;--hand-tracking:.01em}
+html[data-hand-font=F03]{--hand-type:"Zen Maru Gothic";--hand-weight:700;--hand-tracking:.025em}
+
+html:is([data-hand-font=F01],[data-hand-font=F02],[data-hand-font=F03])
+:is(.choice strong,.choice small,#foeName){
+ font-family:var(--hand-type),system-ui,sans-serif;
+ font-weight:var(--hand-weight);letter-spacing:var(--hand-tracking);
+}
+.choice strong,#foeName{line-height:1.22}
+.choice small{line-height:1.2}
+
+/* The drawing retains its size. Center the text in a reserved slot with right
+   breathing room, rather than centering the sum of icon and text widths. */
+#foeBadge{justify-content:flex-start;gap:0}
+#foeName{flex:1 0 0;min-width:0;text-align:center;padding-inline-end:clamp(2px,.7vw,9px);transform:translateX(calc(-1 * clamp(2px,.75vw,10px)))}
+#foeBadge[data-hand=unknown] #foeName{font-size:clamp(10px,1.45vw,15px)}
