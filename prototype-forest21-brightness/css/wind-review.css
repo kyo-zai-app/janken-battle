@@ -1,0 +1,20 @@
+/* Accessible and scrollable only while the existing tools popover is open. */
+#arena-tools #arena-toolbox:not([hidden]) {
+  max-height:calc(100vh - 94px); max-height:calc(100dvh - 94px);
+  overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y;
+}
+#wind-tools {display:grid; gap:6px; border-top:1px solid #9b87676e; padding-top:6px; color:#3e4a32}
+#wind-tools strong {font-size:12px; letter-spacing:.1em; text-align:center}
+#wind-tools .nav {padding:3px 7px; font-size:14px; border-radius:12px}
+#wind-tools button[aria-pressed=true] {background:#3d5a44; color:#fff9d9; border-color:#364c37}
+#wind-cast {display:grid; gap:4px; grid-template-columns:1fr 1fr}
+#wind-loading {position:fixed; inset:0; z-index:30; margin:0; display:grid; place-items:center;
+  color:#fff5ce; font-size:1.2em; background:#304438; font-weight:bold}
+
+@media (max-height:479px) and (min-width:575px) {
+  #arena-tools #arena-toolbox:not([hidden]) {grid-template-columns:auto auto}
+  #arena-toolbox #wind-tools {
+    grid-column:1; grid-row:1/6; align-self:center; border:0;
+    border-right:1px solid #9b87676e; padding:6px 8px 6px 0;
+  }
+}
