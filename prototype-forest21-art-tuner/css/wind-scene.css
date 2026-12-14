@@ -1,0 +1,115 @@
+/* The image is composed for a standing line at 40.4% and a broad floor.
+   Registration follows the arena, never the browser viewport or actor bounds. */
+#arena {background:#6c7643}
+#wind-scene {
+  --plate:url("../assets/wind/canopy.webp");
+  --wx:1vw; --wy:1vh;
+  position:absolute; inset:0; pointer-events:none; z-index:-1;
+  overflow:hidden; contain:layout paint;
+}
+#wind-scene span {position:absolute; display:block; pointer-events:none}
+#wind-scene .wind-painting {left:-1.4%; right:-1.4%; top:-9%; bottom:-1.1%}
+#wind-scene .wind-painting {
+  background:var(--plate) left top / 100% 100% no-repeat;
+}
+#wind-scene .wind-breeze {inset:0; overflow:hidden}
+#wind-scene[data-breeze=off] .wind-breeze {display:none}
+#wind-scene[data-rest] .wind-breeze * {animation-play-state:paused!important}
+#wind-scene .wind-sprig {
+  overflow:hidden; contain:strict;
+  background-image:var(--plate); background-repeat:no-repeat;
+  animation:wind-sprig 8.6s -2.25s ease-in-out infinite;
+  will-change:transform;
+}
+#wind-scene .wind-crosier {--a:-.95deg; --b:2.1deg; --c:1.55deg; --d:-.8deg}
+#wind-scene .wind-ivy {--a:1.5deg; --b:-3.75deg; --c:-2.3deg; --d:2deg; animation-delay:-1.1s}
+#wind-scene .wind-sedge {--a:-1.2deg; --b:2deg; --c:1.2deg; --d:-1.15deg; animation-delay:-.75s}
+@keyframes wind-sprig {
+  0%, 100% {transform:rotate(var(--a))}
+  26% {transform:rotate(var(--b))}
+  43% {transform:rotate(-.1deg)}
+  60% {transform:rotate(var(--c))}
+  81% {transform:rotate(var(--d))}
+}
+#wind-scene .wind-light {
+  background:radial-gradient(ellipse,#fff5af 0%,#ffec8b94 41%,transparent 71%);
+  animation:wind-pool 11s ease-in-out infinite;
+}
+@keyframes wind-pool {
+  0%,100% {opacity:.01;transform:translate3d(-7%,2%,0)}
+  45% {opacity:.18;transform:translate3d(5%,-2%,0)}
+  68% {opacity:.06;transform:translate3d(3%,3%,0)}
+  83% {opacity:.11;transform:translate3d(6%,3%,0)}
+}
+#wind-scene .wind-dust {
+  border-radius:64% 47% 50% 37%; background:#fff8b9;
+  box-shadow:0 0 4px 1px #ffdb796b;
+  animation:wind-dust 7s linear infinite;
+}
+@keyframes wind-dust {
+  0% {opacity:0; transform:translate3d(-9px,16px,0)}
+  30% {opacity:.78;transform:translate3d(2px,5px,0)}
+  62% {opacity:.53;transform:translate3d(-2px,-6px,0)}
+  100% {opacity:0;transform:translate3d(14px,-19px,0)}
+}
+#wind-scene .wind-fall {
+  --drop:calc(var(--wy) * 55); --sweep:calc(var(--wx) * 4.8);
+  width:3.3%; height:calc(var(--wx) * 2.2); top:5%; left:33%;
+  animation:wind-fall 16s -.45s linear infinite;
+}
+#wind-scene .wind-copper {
+  --drop:calc(var(--wy) * 42); --sweep:calc(var(--wx) * -4.3);
+  width:2.85%; height:calc(var(--wx) * 1.9); top:24%; left:91%; animation-delay:-8.45s;
+}
+#wind-scene .wind-drift, #wind-scene .wind-leaf {inset:0}
+#wind-scene .wind-drift {animation:wind-sweep 16s -.45s ease-in-out infinite}
+#wind-scene .wind-leaf {
+  background:url("../assets/wind/leaf.webp") center / contain no-repeat;
+  animation:wind-roll 16s -.45s ease-in-out infinite;
+}
+#wind-scene .wind-copper :is(.wind-drift,.wind-leaf) {animation-delay:-8.45s}
+@keyframes wind-fall {
+  0% {opacity:0;transform:translate3d(0,0,0)}
+  5% {opacity:.76}
+  32% {opacity:.84}
+  41% {opacity:.73;transform:translate3d(0,var(--drop),0)}
+  49%,100% {opacity:0;transform:translate3d(0,var(--drop),0)}
+}
+@keyframes wind-sweep {
+  0% {transform:translateX(0)}
+  11% {transform:translateX(calc(var(--sweep) * 1.4))}
+  21% {transform:translateX(calc(var(--sweep) * .24))}
+  34% {transform:translateX(calc(var(--sweep) * 2))}
+  42%,100% {transform:translateX(calc(var(--sweep) * 1.45))}
+}
+@keyframes wind-roll {
+  0% {transform:rotate(-20deg) scaleY(.7)}
+  6% {transform:rotate(40deg) scaleY(.96)}
+  13% {transform:rotate(89deg) scaleY(.42)}
+  19% {transform:rotate(0deg) scaleY(.83)}
+  26% {transform:rotate(-46deg) scaleY(.47)}
+  32% {transform:rotate(-11deg) scaleY(.91)}
+  39% {transform:rotate(59deg) scaleY(.48)}
+  42%,100% {transform:rotate(25deg) scaleY(.68)}
+}
+
+/* Keep the plane under the combat untouched. When the play surface is busy,
+   suspend the masked and luminous areas first. Lightweight leaves can finish
+   their arc, with less contrast than the hand and its material. */
+#arena[data-busy=true] #wind-scene :is(.wind-sprig,.wind-light,.wind-dust),
+#page[inert] #wind-scene .wind-breeze * {animation-play-state:paused}
+#wind-scene .wind-leaf {transition:opacity .32s ease}
+#arena[data-busy=true] #wind-scene .wind-leaf {opacity:.35}
+/* Diffuse reflected shade on the ground, toward the right of the sun.
+   The official shadow, feet, poses, and every game coordinate are unchanged. */
+#wind-scene::after {
+  content:""; position:absolute; top:40.4%; left:73.5%;
+  width:calc(var(--board-height,500px) * .235);
+  height:3.2%; transform:translate(-41%,-51%) rotate(1.5deg);
+  background:radial-gradient(ellipse closest-side,#54371255 0%,#66411237 53%,transparent 100%);
+  transition:opacity .16s ease; opacity:1;
+}
+#arena[data-spirit=E01] #wind-scene::after {width:calc(var(--board-height,500px) * .165)}
+#arena[data-spirit=E02] #wind-scene::after {width:calc(var(--board-height,500px) * .29)}
+#arena[data-busy=true] #wind-scene::after {opacity:0}
+#wind-scene[data-breeze=off]::after {transition:none}
