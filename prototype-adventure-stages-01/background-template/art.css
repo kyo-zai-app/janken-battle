@@ -1,0 +1,34 @@
+/* Evaluation controls live above the artwork; existing game UI/geometry is untouched. */
+#forest-picker,#forest-tools {position:absolute;left:106px;z-index:11}
+#forest-picker,#forest-tools button,#forest-tools select {
+ background:#fffaf0;color:#243d34;border:1px solid #83958a;border-radius:9px;
+ font:700 13px/1.2 system-ui,sans-serif;min-height:38px;padding:6px 10px;touch-action:manipulation;
+}
+#forest-picker {top:7px}
+#forest-tools {top:51px;width:min(330px,calc(100% - 124px));background:#fffaf0;color:#243d34;padding:12px 14px;border:1px solid #83958a;border-radius:12px;box-shadow:0 8px 22px #112a2540;font:500 13px/1.4 system-ui,sans-serif}
+#forest-tools header{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;gap:8px}
+#forest-tools label{display:inline-block;margin-inline-end:7px}
+#forest-tools select{min-width:9rem}
+#forest-tools .forest-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#forest-tools #forest-status{margin:8px 0 4px}
+#forest-tools a{color:#265842}
+body.forest-full #background-guide{visibility:hidden}
+body.forest-full #forest-picker {left:8px;opacity:.8}
+body.forest-full #forest-tools {left:8px}
+@media (max-height:410px){
+ #forest-tools{max-height:calc(100% - 60px);overflow:auto;touch-action:pan-y}
+}
+body.forest-full #background-guide-layer{visibility:hidden}
+.adventure-layer,.adventure-still,.adventure-motion{position:absolute;inset:0;pointer-events:none}
+.adventure-layer{opacity:0;transition:opacity .24s ease}
+.adventure-layer.shown{opacity:1}
+.adventure-still{z-index:0}.adventure-motion{z-index:1}
+@media(prefers-reduced-motion:reduce){.adventure-layer{transition:none}}
+#forest-tools{box-sizing:border-box;width:min(380px,calc(100% - 120px));max-height:calc(100% - 63px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+#forest-tools details{margin-top:10px}#forest-tools summary{cursor:pointer;padding:6px 0}
+#stage-order{padding-inline-start:2rem;margin-block:.25rem .5rem}
+#stage-order li{padding-bottom:3px}#stage-order li span{display:inline-block;min-width:5.5rem}
+#stage-order button{margin-inline-start:4px;min-height:32px}
+#stage-order button:disabled{opacity:.42}
+#stage-message:empty{display:none}
+body.forest-full #forest-picker{font-size:12px;min-height:32px;opacity:.65}
