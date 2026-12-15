@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>開発者モード｜じゃんけんの もり</title>
+<link rel="stylesheet" href="./css/tuning.css">
+<link rel="stylesheet" href="./css/adventure-map.css">
+<link rel="stylesheet" href="./css/health-display.css">
+<script defer src="./js/adventure-map.js"></script>
+<script defer src="./js/map-studio.js"></script>
+<script defer src="./js/health-display.js"></script>
+<script defer src="./js/health-studio.js"></script>
+<script defer src="./js/tuning-spec.js"></script>
+<script defer src="./js/tuning-studio.js"></script>
+</head>
+<body>
+<header class="mast">
+ <div><span class="eyebrow">じゃんけんの もり / 召喚と手の独立時間調整</span><h1>開発者モード</h1></div>
+ <a class="button" id="return-game" href="./index.html">ゲームに戻る</a>
+</header>
+<nav class="tabs" aria-label="開発者モード">
+ <button data-tab="adjust" type="button" aria-current="true">調整</button>
+ <button data-tab="play" type="button">再生</button>
+ <button data-tab="save" type="button">保存・共有</button>
+</nav>
+<main>
+ <section class="pane" id="tab-adjust" aria-label="調整">
+  <div class="intro"><div><h2>いまの調整</h2><p>数値はこの端末に自動保存。通常ゲームではS2を使います。</p></div><button id="reset" type="button">この設定を基準に戻す</button></div>
+  <section class="map-lab" id="map-lab" aria-labelledby="map-lab-title">
+   <h2 id="map-lab-title">冒険マップの比較</h2>
+   <p>現在の勝利数は再生・見本専用です。「ゲームに戻る」で地図の見た目だけを対戦に反映します。</p>
+   <div class="map-lab-layout">
+    <div class="map-lab-fields">
+     <label>マップ形式<select name="style"></select></label>
+     <label>配置<select name="side"><option value="left">左側</option><option value="right">右側</option></select></label>
+     <label>横位置（px・右が＋）<input type="number" name="x" min="-400" max="400" step="1"></label>
+     <label>縦位置（px・下が＋）<input type="number" name="y" min="-300" max="300" step="1"></label>
+     <label>表示倍率（％）<input type="number" name="scale" min="30" max="250" step="1"></label>
+     <label>ゴールまでの勝利数<select name="goal"><option value="10">10勝</option><option value="20">20勝</option></select></label>
+     <label>現在の勝利数（評価用）<input type="number" name="sample" min="0" max="10" step="1"></label>
+     <label>移動演出（ms）<input type="number" name="ms" min="0" max="1200" step="1"></label>
+    </div>
+    <aside id="map-lab-preview" aria-label="マップの見本"></aside>
+   </div>
+   <div class="map-lab-buttons">
+    <button id="map-replay" type="button">移動を再生・再再生</button>
+    <button id="map-full" type="button">対戦画面で全画面再生</button>
+    <button id="map-copy" type="button">地図と体力の調整値をコピー</button>
+    <button id="map-reset" type="button">地図だけ初期値に戻す</button>
+   </div>
+   <output id="map-note" aria-live="polite"></output>
+   <textarea id="map-copy-text" class="map-copy" aria-label="コピー用の地図設定" readonly hidden></textarea>
+  </section>
+  <section class="map-lab" id="hp-lab" aria-labelledby="hp-lab-title">
+   <h2 id="hp-lab-title">体力表示の比較</h2>
+   <p>評価用の現在体力は対戦に引き継ぎません。通常対戦の最大体力はホームから始め直すと反映します。</p>
+   <div class="map-lab-fields">
+    <label>ハートのデザイン<select name="style"></select></label>
+    <label>体力制を使う<input type="checkbox" name="enabled"></label>
+    <label>配置プリセット<select name="preset"></select></label>
+    <label>横位置（px）<input type="number" name="x"></label>
+    <label>縦位置（px）<input type="number" name="y"></label>
+    <label>表示倍率（％）<input type="number" name="scale"></label>
+    <label>横の間隔（px）<input type="number" name="gapX"></label>
+    <label>縦の間隔（px）<input type="number" name="gapY"></label>
+    <label>初期・最大体力<input type="number" name="max"></label>
+    <label>現在体力（評価用）<input type="number" name="sample" min="0"></label>
+    <label>勝利時に回復<input type="checkbox" name="recover"></label>
+    <label>減少演出（ms）<input type="number" name="lossMS"></label>
+    <label>回復演出（ms）<input type="number" name="gainMS"></label>
+   </div>
+   <div class="hp-preview-window"><aside class="hp-preview" id="hp-preview" aria-label="体力の見本"></aside></div>
+   <div class="map-lab-buttons">
+    <button id="hp-loss" type="button">減少を再生・再再生</button>
+    <button id="hp-gain" type="button">回復を再生・再再生</button>
+    <button id="hp-full" type="button">地図と体力を全画面再生</button>
+    <button id="hp-copy" type="button">地図と体力の調整値をコピー</button>
+    <button id="hp-reset" type="button">体力だけ初期値に戻す</button>
+   </div>
+   <output id="hp-note" aria-live="polite"></output>
+   <textarea id="hp-copy-text" class="map-copy" aria-label="コピー用の地図と体力設定" readonly hidden></textarea>
+  </section>
+  <div class="design-toolbar"><label>手の文字のフォント <select id="hand-font"></select></label><p>「ゲームに戻る」で札と相手の手に反映します。結果ウインドウや他の文字は変わりません。</p></div>
+  <div class="design-toolbar"><label>調整するデザイン <select id="design"></select></label><p id="design-note"></p></div>
+  <div class="design-toolbar">
+   <label>通常ゲームの結果表示<select id="order"></select></label>
+   <label>勝敗文字の出現<select id="word-motion"></select></label>
+    <label>結果窓の手の出現<select id="hand-motion"></select></label>
+    <label>戦闘開始の召喚<select id="launch-motion"></select></label>
+    <p>戦闘開始の召喚は「今回の調整項目」で、案ごとにエフェクト・手の出現・手の動作を秒数で調整できます。結果窓の手とは別の設定です。</p>
+  </div>
+  <div id="controls"></div>
+ </section>
+ <section class="pane play-pane" id="tab-play" aria-label="再生" hidden>
+  <div id="stage" hidden>
+   <div id="frame"></div>
+   <button id="stage-tap" type="button" aria-label="戦闘画面を最初から再生">
+    <span id="preview-hint" aria-live="polite" hidden></span>
+   </button>
+   <div class="fullscreen-tools" aria-label="全画面の比較操作">
+    <output id="full-target" role="status">A</output>
+    <button id="full-a" type="button" aria-label="Aに切り替えて再生">A</button>
+    <button id="full-b" type="button" aria-label="Bに切り替えて再生">B</button>
+    <button id="exit-full" type="button">条件に戻る</button>
+   </div>
+  </div>
+  <div class="play-header">
+   <button class="primary" id="full" type="button">全画面で再生</button>
+  </div>
+  <div class="play-tools">
+   <div class="play-grid">
+    <label>勝敗<select id="outcome"><option value="win">かち</option><option value="loss">まけ</option><option value="tie">あいこ</option></select></label>
+    <label>自分<select id="left"></select></label>
+    <label>相手<select id="right"></select></label>
+    <label>森の精<select id="foe"><option>お花</option><option>樹木</option><option>きのこ</option><option>苔むした岩</option></select></label>
+    <label>A の表示順<select id="order-a"></select></label>
+    <label>A の文字演出<select id="word-motion-a"></select></label>
+    <label>A の結果窓の手<select id="hand-motion-a"></select></label>
+    <label>A の戦闘開始の召喚<select id="launch-motion-a"></select><small id="summon-time-a"></small></label>
+    <label>B の表示順<select id="order-b"></select></label>
+    <label>B の文字演出<select id="word-motion-b"></select></label>
+    <label>B の結果窓の手<select id="hand-motion-b"></select></label>
+    <label>B の戦闘開始の召喚<select id="launch-motion-b"></select><small id="summon-time-b"></small></label>
+    <label>A の手の文字<select id="hand-font-a"></select></label>
+    <label>B の手の文字<select id="hand-font-b"></select></label>
+    <label>A のデザイン<select id="design-a"></select></label>
+    <label>B のデザイン<select id="design-b"></select></label>
+    <label>A の設定<select id="profile-a"></select></label>
+    <label>B の設定<select id="profile-b"></select></label>
+    <label>再生対象<select id="which"><option value="a">A</option><option value="b">B</option></select></label>
+    <label>再生速度<select id="preview-speed"><option value="75">ゆっくり 75%</option><option value="100">ふつう 100%</option><option value="130">はやい 130%</option></select></label>
+
+   </div>
+   <div class="play-row">
+    <label class="check"><input id="repeat" type="checkbox">くり返し</label>
+    <button id="reset-play" type="button">再生設定を初期値に戻す</button>
+   </div>
+   <p>再生速度はこの画面だけに適用します。現行は0.90秒、A・B案は勝敗別の時間を使います。A／Bごとにデザインと数値を指定できます。演技と長さを比べるには「基準設定」「現在の調整値」「お気に入り」をA/Bに割り当てます。お気に入りを選ぶと保存時のデザインに切り替わります。</p>
+  </div>
+ </section>
+ <section class="pane save-pane" id="tab-save" aria-label="保存・共有" hidden>
+  <article>
+   <h2>お気に入り</h2><p>保存した値は、現在の値を編集しても変わりません。</p>
+   <form id="favorite-form"><label>設定名<input id="favorite-name" required maxlength="45" placeholder="例：窓を少し右下"></label><button class="primary">現在の値を新規保存</button></form>
+   <div id="favorites"></div>
+  </article>
+  <article>
+   <h2>AIへの設定共有</h2>
+   <label>反映方針<select id="policy"><option>次の試作の初期値にする</option><option>正式採用する</option><option>比較候補として伝える</option></select></label>
+   <label>補足コメント<textarea id="comment" rows="2" maxlength="1200" placeholder="例：かちの文字をもう少し目立たせたい"></textarea></label>
+   <button class="primary" id="copy" type="button">指示と設定をコピー</button>
+   <label id="export-label" hidden>共有する内容<textarea id="export-text" rows="7" readonly></textarea></label>
+  </article>
+ </section>
+</main>
+<p class="toast" id="notice" role="status" hidden></p>
+</body>
+</html>
