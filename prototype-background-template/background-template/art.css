@@ -1,0 +1,12 @@
+/* 空のキャンバスです。以下を参考に、必要な宣言だけを追加してください。
+
+#background-still {
+  background: url("./my-forest.webp") center 51% / cover no-repeat;
+}
+#background-motion {
+  background: none;
+}
+
+Add independent plants, shadows or light inside #background-motion.
+The game never waits for art assets. Do not put an animation on #arena itself.
+*/
