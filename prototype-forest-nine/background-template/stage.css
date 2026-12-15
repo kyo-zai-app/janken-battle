@@ -1,0 +1,22 @@
+/* Only the battle arena's decorative backing is removed, not its layout. */
+#arena { background: #fff; }
+#arena::after { background: none; }
+#background-art, #background-still, #background-motion {
+ position:absolute; inset:0; pointer-events:none;
+}
+#background-art { z-index:-2; overflow:hidden; isolation:isolate; }
+#background-still { z-index:0; }
+#background-motion { z-index:1; }
+#background-guide {
+ position:absolute; inset:8px auto auto 8px; z-index:10;
+ border:1px solid #abbdb4; border-radius:8px; padding:5px 9px;
+ background:#fff; color:#314b40; font:700 12px/1.2 system-ui,sans-serif;
+ min-height:33px; cursor:pointer; touch-action:manipulation;
+}
+#background-guide[aria-pressed=true]{background:#254b41;color:#fff;border-color:#254b41}
+#background-guide:focus-visible{outline:3px solid #31709e;outline-offset:2px}
+#background-guide-layer { position:fixed; inset:0; width:100%; height:100%; z-index:8; pointer-events:none; overflow:hidden }
+#background-guide-layer[hidden], body[data-tuning-preview] #background-guide { display:none; }
+#background-guide-layer text { font:700 12px/1 system-ui,sans-serif;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round }
+#background-guide-layer .guide-legend { font-weight:600; font-size:11px }
+@media(max-height:430px){#background-guide-layer text{font-size:10px}}
