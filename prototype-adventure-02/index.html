@@ -1,0 +1,27 @@
+<!doctype html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><link rel="stylesheet" href="css/home.css">
+<title>じゃんけんの もり｜統合試作02</title>
+<div id=local hidden>ZIPを ひらいて、はじめる ファイルから うごかしてください。</div><nav style="display:none"><button id=wind hidden></button><button id=still hidden></button><button data-type=A>A フェード</button><button data-type=B>B ページ</button><button data-type=C aria-pressed=true>C 風と木の葉</button><i></i><button id=sound>♪ 音を出す</button><button id=again disabled>もう一度</button><button id=homeBtn disabled>ホーム</button></nav><div id=stage><iframe src="battle.html" title="じゃんけん対戦" id=battle></iframe><main><header aria-label="じゃんけんの もり"></header>
+<button class=corner id=gear aria-label="せってい"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10 1h4l.7 3 1.6.7 2.7-1.6 2 2.1-1.5 2.7.7 1.7 2.8.6v3.6l-2.8.7-.7 1.6 1.5 2.7-2 2.1-2.7-1.6-1.6.7-.7 3h-4l-.7-3-1.6-.7L5 21l-2-2.2 1.5-2.7-.7-1.6L1 14v-4l2.8-.5.7-1.6L3 5.2 5 3l2.7 1.7L9.3 4ZM8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0"/></svg></button>
+<button class=corner id=back hidden>← もどる</button>
+<div id=ask hidden>なんかい かったら ゴール？</div>
+<section><button id=left>ダンジョン</button><button id=right>むげん</button><button id=rule>ルール</button></section></main><canvas id=fx2 width=1448 height=1086></canvas>
+
+<div id=moriBar hidden><button id=leaveGame>ホーム</button><button id=pauseGame aria-label="せってい">⚙</button></div>
+<div id=ending hidden class=t1><img hidden alt="世界樹の種との出会い" src="assets/art/CLEAR-R5-02.png"><img hidden alt="森の奥の世界樹の種" src="assets/art/CLEAR-R6-B2.png"><img hidden alt="小川でひと休み" src="assets/art/rest.png"><section id=endChoices hidden><button id=endHome>ホーム</button><button id=retryGame>もういちど</button></section></div></div>
+<dialog id=askHome><h2>ホームに もどる？</h2><button onclick="askHome.close()">つづける</button><button id=goHome>もどる</button></dialog>
+<dialog id=rules aria-labelledby=rt><h2 id=rt>ルール</h2>
+<div class=row><span>あいての て</span><div role=group aria-label="あいての て" id=hand><button>みせる</button><button>かくす</button></div></div>
+<div class=row><span>ゲームオーバー<small>ハートが 0に なると おわり</small></span><div role=group aria-label="ゲームオーバー" id=life><button>なし</button><button>あり</button></div></div>
+<div id=extra hidden><div class=row><span>さいしょの ハート</span><div class=num><button id=minus aria-label="へらす">−</button><output id=count>3</output><button id=plus aria-label="ふやす">＋</button></div></div>
+<div id=hearts aria-hidden=true></div>
+<div class=row><span>かったら かいふく<small>ハートが 1つ もどる</small></span><div role=group aria-label="かったら かいふく" id=heal><button>しない</button><button>する</button></div></div></div>
+<button class=return onclick="rules.close()">ホームに もどる</button></dialog><dialog id=settings><h2>せってい</h2><label>はやさ<select><option>おそい</option><option selected>ふつう</option><option>はやい</option></select></label><label>スキップ<select><option>タッチでスキップ</option><option>いつもスキップ</option><option>スキップなし</option></select></label>
+<label>おんがく<input type=range value=15><output>15%</output></label><label>こうかおん<input type=range value=70><output>70%</output></label><details><summary>おとの こと</summary><p>PeriTune ／ Harvest6・Harvest6 Music Box・Bustling_Village<br>ループ・おんりょうの ちょうせい<br><a href="https://peritune.com/" target="_blank" rel="noopener">PeriTune</a> ・ <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p></details><p id="storageWarn" hidden>この きかいでは せっていを ほぞんできません。</p><button id="restore">もとにもどす</button>　<button onclick="settings.close()">とじる</button></dialog>
+<dialog id=done><h2 id=choice></h2>おためしは ここまでだよ<br><button onclick="done.close();change(false)">ホーム</button></dialog>
+<script src="js/home.js"></script>
+<script src="js/home-motion.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/departure.js"></script>
+<script src="js/preferences.js"></script>
+<script src="js/adventure.js"></script>
+</html>
