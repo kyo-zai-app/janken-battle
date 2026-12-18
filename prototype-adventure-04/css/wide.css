@@ -1,0 +1,32 @@
+/* The frame follows the viewport. Art, motion and controls keep 4:3 coordinates. */
+#cover,#ending {
+ position:absolute; inset:0; margin:auto; overflow:hidden;
+ width:min(100%,calc(var(--page-width) * 4 / 3)); height:100%;
+ background:#20342b; box-shadow:0 0 0 100vmax #20342b;
+}
+#cover{box-shadow:none}
+#ending img,#endChoices{width:var(--page-width);left:0;right:0;margin-inline:auto}
+#endChoices{container-type:inline-size}
+@media (min-aspect-ratio: 13334/10000){
+ #cover{--art:url(../assets/art/home-wide.png);--left:5%;--right:4%}
+ #ending[data-scene="0"]{--art:url(../assets/art/CLEAR-R5-02-wide.png);--right:5%}
+ #ending[data-scene="1"]{--art:url(../assets/art/CLEAR-R6-B2-wide.png);--size:102%;--left:4%;--right:5%}
+ #ending[data-scene="2"]{--art:url(../assets/art/rest-wide.png);--left:2.15%;--right:3.8%}
+ #cover::before,#ending::before{
+  content:'';position:absolute;inset:0;margin:auto;
+  width:calc(var(--page-width) * 4 / 3);
+  background:var(--art) var(--offset,50%) top / var(--size,100%) var(--size,100%) no-repeat;
+ }
+ main,#ending img{
+  --blend:linear-gradient(to right,transparent,black var(--left,6%),black calc(100% - var(--right,6%)),transparent);
+  -webkit-mask-image:var(--blend);mask-image:var(--blend)
+ }
+}
+@media (min-aspect-ratio:13334/10000){
+ /* Follow the fork of the limb where the new branch turns upward. */
+ #ending[data-scene="0"] img{
+  --fork:radial-gradient(ellipse 16% 22% at 100% 80%,transparent 73%,black 100%);
+  -webkit-mask-image:var(--blend),var(--fork);-webkit-mask-composite:source-in;
+  mask-image:var(--blend),var(--fork);mask-composite:intersect;
+ }
+}
