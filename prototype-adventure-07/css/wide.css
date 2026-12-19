@@ -1,0 +1,60 @@
+/* The frame follows the viewport. Art, motion and controls keep 4:3 coordinates. */
+#cover,#ending {
+ position:absolute; inset:0; margin:auto; overflow:hidden;
+ width:min(100%,calc(var(--page-width) * 4 / 3)); height:100%;
+ background:#20342b; box-shadow:0 0 0 100vmax #20342b;
+}
+#cover{box-shadow:none}
+#ending img,#endChoices{width:var(--page-width);left:0;right:0;margin-inline:auto}
+#endChoices{container-type:inline-size}
+@media (min-aspect-ratio: 13334/10000){
+ #cover{--art:url(../assets/art/home-0.webp) 0% top / 25% 100% no-repeat,url(../assets/art/home-1254.webp) 100% top / 25% 100% no-repeat;--left:5%;--right:4%}
+ #ending[data-scene="2"]{--art:url(../assets/art/rest-0.webp) 0% top / 25% 100% no-repeat,url(../assets/art/rest-1254.webp) 100% top / 25% 100% no-repeat;--left:2.15%;--right:3.8%}
+ #cover::before,#ending::before{
+  content:'';position:absolute;inset:0;margin:auto;
+  width:calc(var(--page-width) * 4 / 3);
+  background:var(--art);
+ }
+ main,#ending img{
+  --blend:linear-gradient(to right,transparent,black var(--left,6%),black calc(100% - var(--right,6%)),transparent);
+  -webkit-mask-image:var(--blend);mask-image:var(--blend)
+ }
+}
+@media (min-aspect-ratio:13334/10000){
+ /* Follow the fork of the limb where the new branch turns upward. */
+ #ending[data-scene="0"] img{
+  --fork:radial-gradient(ellipse 16% 22% at 100% 80%,transparent 73%,black 100%);
+  -webkit-mask-image:var(--blend),var(--fork);-webkit-mask-composite:source-in;
+  mask-image:var(--blend),var(--fork);mask-composite:intersect;
+ }
+}
+#stage.preparing #cover {opacity:0;pointer-events:none}
+#loader{position:absolute;inset:0;display:grid;place-items:center;font:clamp(18px,3vw,32px) T1,sans-serif;color:#ffefcb;animation:waitText .4s ease both}
+@keyframes waitText{from{opacity:0}to{opacity:1}}
+#stage:not(.preparing) #loader{display:none}
+#stage.starting #cover::after{content:"";position:absolute;bottom:.6%;left:40%;width:20%;height:3px;border-radius:4px;background:#fffae9;animation:preparing 1.2s ease-in-out infinite alternate;pointer-events:none}
+@keyframes preparing{from{transform:scaleX(.2)}to{transform:scaleX(1)}}
+#ending:is([data-scene="0"],[data-scene="1"])::before{display:none}
+#ending:is([data-scene="0"],[data-scene="1"]) img{width:100%;height:100%;object-fit:cover;object-position:center 28%;mask:none;-webkit-mask:none}
+#ending:is([data-scene="0"],[data-scene="1"]) #endChoices{bottom:1.3%;height:11%;width:min(100%,115vh)}
+#ending[data-scene="1"] #endChoices{justify-content:flex-end;padding-right:2%}
+#ending[data-scene="1"] #endChoices{width:min(96%,100vh);padding-right:0}
+#ending[data-scene="1"] #endChoices{left:5%;right:0}
+@media(min-aspect-ratio: 3/2){
+ #ending:is([data-scene="0"],[data-scene="1"]){width:100%}
+ #ending[data-scene="0"]{--edge:url(../assets/art/CLEAR01.png)}
+ #ending[data-scene="1"]{--edge:url(../assets/art/CLEAR02.png)}
+ #ending:is([data-scene="0"],[data-scene="1"])::before{
+  display:block;width:100%;height:100%;background:var(--edge) center/100% 100%;
+  filter:blur(11px);transform:scale(1.06)
+ }
+ #ending:is([data-scene="0"],[data-scene="1"]) img{
+  width:min(100%,150vh);width:min(100%,150dvh);object-fit:contain;
+  --edgeFade:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);
+  mask-image:var(--edgeFade);-webkit-mask-image:var(--edgeFade)
+ }
+}
+@media(max-height:480px){
+ #ending #endChoices button{min-height:42px}
+ #ending[data-scene="1"] #endChoices{left:10%;width:110vh}
+}
